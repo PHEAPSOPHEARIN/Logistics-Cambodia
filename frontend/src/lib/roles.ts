@@ -4,7 +4,7 @@ export type Role = components["schemas"]["UserDto"]["role"];
 
 /** Where each role lands. `null` means the role has no web dashboard. */
 export function homeFor(role: Role): "/admin/dashboard" | "/shop/dashboard" | null {
-  if (role === "admin" || role === "master") return "/admin/dashboard";
+  if (role === "admin" || role === "master" || role === "manager") return "/admin/dashboard";
   if (role === "shop") return "/shop/dashboard";
   return null;
 }

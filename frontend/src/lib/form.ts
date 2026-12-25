@@ -3,7 +3,7 @@ export type FieldValue = string | boolean | string[];
 export interface FieldSpec {
   /** Dots nest: "customPricing.base_rate" */
   name: string;
-  type?: "text" | "number" | "textarea" | "select" | "checkbox" | "multiselect";
+  type?: "text" | "number" | "password" | "textarea" | "select" | "checkbox" | "multiselect";
   /** An empty value is sent as null, which clears it. */
   nullable?: boolean;
   required?: boolean;

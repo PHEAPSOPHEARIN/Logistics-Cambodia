@@ -19,7 +19,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
       ref={ref}
       aria-labelledby={titleId}
       onClose={onClose}
-      className="m-auto max-h-[90vh] w-[min(32rem,95vw)] rounded-xl border bg-background p-5 text-foreground backdrop:bg-black/40"
+      className="m-auto max-h-[90vh] w-[min(32rem,95vw)] rounded-2xl border bg-card p-6 text-foreground shadow-2xl backdrop:bg-slate-950/50 backdrop:backdrop-blur-sm"
     >
       <div className="mb-4 flex items-center justify-between gap-4">
         <h2 id={titleId} className="text-lg font-semibold">
@@ -36,12 +36,12 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
 
 export function Table({ headers, children }: { headers: string[]; children: React.ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-lg border">
-      <table className="w-full text-left text-sm [&_td]:border-t [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
-        <thead className="bg-muted/40">
+    <div className="overflow-x-auto rounded-2xl border bg-card shadow-sm">
+      <table className="w-full text-left text-sm [&_td]:border-t [&_td]:px-4 [&_td]:py-3 [&_th]:px-4 [&_th]:py-3 [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-muted/60">
+        <thead className="bg-muted/60 text-xs tracking-wide text-muted-foreground uppercase">
           <tr>
             {headers.map((header, i) => (
-              <th key={i} className="font-medium">
+              <th key={i} className="font-semibold">
                 {header}
               </th>
             ))}
@@ -55,9 +55,9 @@ export function Table({ headers, children }: { headers: string[]; children: Reac
 
 export function Badge({ value }: { value: string }) {
   const tone =
-    { active: "bg-green-100 text-green-800", approved: "bg-green-100 text-green-800", available: "bg-green-100 text-green-800", pending: "bg-amber-100 text-amber-800", maintenance: "bg-amber-100 text-amber-800", suspended: "bg-amber-100 text-amber-800", rejected: "bg-red-100 text-red-800", closed: "bg-red-100 text-red-800" }[value] ??
+    { active: "bg-green-100 text-green-800", approved: "bg-green-100 text-green-800", available: "bg-green-100 text-green-800", pending: "bg-amber-100 text-amber-800", maintenance: "bg-amber-100 text-amber-800", suspended: "bg-amber-100 text-amber-800", rejected: "bg-red-100 text-red-800", blocked: "bg-red-100 text-red-800", closed: "bg-red-100 text-red-800" }[value] ??
     "bg-muted text-muted-foreground";
-  return <span className={cn("rounded-full px-2 py-0.5 text-xs whitespace-nowrap", tone)}>{value.replace(/_/g, " ")}</span>;
+  return <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap capitalize", tone)}>{value.replace(/_/g, " ")}</span>;
 }
 
 export function ErrorText({ children }: { children?: React.ReactNode }) {

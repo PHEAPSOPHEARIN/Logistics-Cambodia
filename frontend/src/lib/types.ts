@@ -101,3 +101,12 @@ export interface Activity {
   createdAt: string;
   causer: { name: string } | null;
 }
+
+export interface AccountUser {
+  uuid: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  role: string;
+  blocked: boolean;
+}

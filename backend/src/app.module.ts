@@ -6,11 +6,13 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { BullModule } from '@nestjs/bullmq';
 import { validateEnv } from './config/env';
 import { ActivityModule } from './modules/activity/activity.module';
+import { PermissionsModule } from './modules/permissions/permissions.module';
 import { PricingModule } from './modules/pricing/pricing.module';
 import { ProvincesModule } from './modules/provinces/provinces.module';
 import { RoutingModule } from './modules/routing/routing.module';
 import { ShopApplicationsModule } from './modules/shop-applications/shop-applications.module';
 import { ShopsModule } from './modules/shops/shops.module';
+import { UsersModule } from './modules/users/users.module';
 import { VehiclesModule } from './modules/vehicles/vehicles.module';
 import { WarehousesModule } from './modules/warehouses/warehouses.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -40,6 +42,8 @@ import { PrismaModule } from './prisma/prisma.module';
     PricingModule,
     ShopsModule,
     ShopApplicationsModule,
+    UsersModule,
+    PermissionsModule,
   ],
   controllers: [HealthController],
 })

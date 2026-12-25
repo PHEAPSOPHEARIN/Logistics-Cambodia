@@ -2,6 +2,7 @@
 
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { useCanWrite } from "@/components/permissions-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api-client";
@@ -57,7 +58,11 @@ function FilterSelect({ filter, value, onChange }: { filter: Filter; value: stri
 }
 
 export function ResourcePage<T extends { uuid: string }>(props: Props<T>) {
-  const { title, path, listPath = path, columns, fields, filters = [], searchLabel, create, canEdit, canDelete, rowAction, toEditable } = props;
+  const { title, path, listPath = path, columns, fields, filters = [], searchLabel, rowAction, toEditable } = props;
+  const canWrite = useCanWrite(path);
+  const create = canWrite ? props.create : undefined;
+  const canEdit = canWrite && props.canEdit;
+  const canDelete = canWrite ? props.canDelete : undefined;
   const client = useQueryClient();
   const [typed, setTyped] = useState("");
   const [search, setSearch] = useState("");

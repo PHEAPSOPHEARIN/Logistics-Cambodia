@@ -41,7 +41,7 @@ describe('admin API', () => {
   });
 
   afterAll(async () => {
-    const users = await prisma.user.findMany({ where: { OR: [{ email: adminEmail }, { phone: { in: [shopPhone, customerPhone] } }] } });
+    const users = await prisma.user.findMany({ where: { OR: [{ email: adminEmail }, { phone: { in: [shopPhone, customerPhone, `073${run}`, `074${run}`] } }] } });
     const ids = users.map((u) => u.id);
     await prisma.shop.deleteMany({ where: { ownerUserId: { in: ids } } });
     await prisma.shopApplication.deleteMany({ where: { phone: shopPhone } });
@@ -55,7 +55,7 @@ describe('admin API', () => {
   });
 
   it('is closed to customers', async () => {
-    for (const path of ['shops', 'shop-applications', 'warehouses', 'routes', 'vehicles', 'vehicle-types', 'pricing', 'activity']) {
+    for (const path of ['shops', 'shop-applications', 'warehouses', 'routes', 'vehicles', 'vehicle-types', 'pricing', 'activity', 'users']) {
       await call('get', `admin/${path}`, customer).expect(403);
     }
   });
@@ -115,6 +115,45 @@ describe('admin API', () => {
     await call('delete', `admin/vehicle-types/${type.uuid}`).expect(409);
     await call('delete', `admin/vehicles/${vehicle.uuid}`).expect(204);
     await call('delete', `admin/vehicle-types/${type.uuid}`).expect(204);
+  });
+
+  it('manages users without exposing passwords', async () => {
+    const phone = `073${run}`;
+    const body = { name: 'Driver', phone, password: 'driver-pass-1', role: 'driver', blocked: false };
+    await call('post', 'admin/users').send({ ...body, role: 'master' }).expect(403);
+    await call('post', 'admin/users').send({ ...body, role: 'shop' }).expect(400);
+    const created = (await call('post', 'admin/users').send(body).expect(201)).body;
+    expect(created).not.toHaveProperty('password');
+    const session = await login(phone, 'driver-pass-1');
+
+    await call('put', `admin/users/${created.uuid}`).send({ blocked: true }).expect(200);
+    await call('get', 'auth/me', session.accessToken).expect(401);
+
+    const me = (await call('get', 'auth/me').expect(200)).body;
+    await call('put', `admin/users/${me.uuid}`).send({ blocked: true }).expect(400);
+  });
+
+  it('limits a manager to the granted pages', async () => {
+    const phone = `074${run}`;
+    const password = await hashPassword('manager-pass-1');
+    await prisma.user.create({ data: { phone, name: 'Manager', role: 'manager', password } });
+    const manager = (await login(phone, 'manager-pass-1')).accessToken;
+    const before = await prisma.setting.findUnique({ where: { key: 'role_permissions' } });
+    const none = { applications: 'none', shops: 'none', warehouses: 'none', routes: 'none', vehicles: 'none', users: 'none', pricing: 'none', settings: 'none' };
+    try {
+      await call('put', 'admin/permissions/manager').send(none).expect(200);
+      await call('get', 'admin/shops', manager).expect(403);
+
+      await call('put', 'admin/permissions/manager').send({ ...none, shops: 'view', users: 'edit' }).expect(200);
+      await call('get', 'admin/shops', manager).expect(200);
+      await call('put', `admin/shops/${'0'.repeat(8)}-0000-4000-8000-000000000000`, manager).send({}).expect(403);
+      await call('post', 'admin/users', manager).send({ name: 'X', phone: `075${run}`, password: 'password-1', role: 'admin', blocked: false }).expect(403);
+      await call('get', 'admin/permissions', manager).expect(403);
+      await call('put', 'admin/permissions/admin').send(none).expect(403);
+    } finally {
+      if (before) await prisma.setting.update({ where: { key: before.key }, data: { value: before.value as object, updatedBy: before.updatedBy } });
+      else await prisma.setting.deleteMany({ where: { key: 'role_permissions' } });
+    }
   });
 
   it('validates pricing and keeps the current value', async () => {
