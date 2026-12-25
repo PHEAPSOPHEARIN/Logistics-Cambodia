@@ -1,7 +1,7 @@
-# DRSB Logistics Platform (Node.js)
+# Logistics Platform (Node.js)
 
-Port of the Laravel API in `logistic-api`. Done so far: backend scaffold, schema, seeds and auth; web sign-in and role-based layouts.
-The Flutter app is not started.
+Port of the Laravel API in `logistic-api`. Done so far: auth, and the admin pages (applications, shops, warehouses, routes, vehicles, pricing, settings)
+with their APIs. Not started: price calculation, orders and delivery, the shop portal pages, AI screening, Flutter.
 
 ## Run the backend
 
@@ -15,7 +15,7 @@ npm install
 npx prisma generate
 npm run db:migrate
 npm run db:seed                  # safe to re-run
-npm run start:dev
+npm run dev
 ```
 
 API: http://localhost:3001/api/v1/health. Swagger (non-production): http://localhost:3001/api/docs
@@ -27,13 +27,15 @@ Tests: `npm test`, and `npm run test:e2e` (needs the database running).
 Start the backend first, then:
 
 ```bash
-cd web
+cd frontend
 cp .env.example .env.local
 npm install
 npm run dev                      # http://localhost:3000
 ```
 
 Sign in with the seeded dev accounts from `backend/.env` (both use `SEED_ADMIN_PASSWORD`).
+
+To add an account or change a password: `npm run user:create -- you@example.com "your-password" admin` (run in `backend`; role `admin` or `shop`).
 
 - `npm test`: unit tests
 - `npm run test:e2e`: browser tests; needs the backend running, `npm run build` done, and once `npx playwright install chromium`

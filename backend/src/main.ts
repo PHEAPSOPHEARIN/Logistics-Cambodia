@@ -11,7 +11,7 @@ async function bootstrap(): Promise<void> {
 
   const config = app.get(ConfigService);
   if (config.get('NODE_ENV') !== 'production') {
-    const document = new DocumentBuilder().setTitle('DRSB Logistics API').addBearerAuth().build();
+    const document = new DocumentBuilder().setTitle('Logistics API').addBearerAuth().build();
     SwaggerModule.setup('api/docs', app, () => SwaggerModule.createDocument(app, document));
   }
 
