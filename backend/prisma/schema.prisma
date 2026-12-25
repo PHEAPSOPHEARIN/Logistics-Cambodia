@@ -66,6 +66,8 @@ model User {
   blockedAt           DateTime? @map("blocked_at")
   // NEW: replaces is_admin and the Spatie role tables. One role per user.
   role                UserRole  @default(general)
+  // NEW: bumping this signs the user out everywhere (password reset).
+  tokenVersion        Int       @default(0) @map("token_version") @db.UnsignedInt
   createdAt           DateTime  @default(now()) @map("created_at")
   updatedAt           DateTime  @updatedAt @map("updated_at")
 

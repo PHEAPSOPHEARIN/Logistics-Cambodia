@@ -1,5 +1,6 @@
 import { PrismaClient, Prisma } from '@prisma/client';
 import { resolveRouteRule } from '../src/modules/routing/route-rules';
+import { hashPassword } from '../src/modules/auth/password';
 
 const prisma = new PrismaClient();
 
@@ -117,6 +118,24 @@ async function main(): Promise<void> {
     skipDuplicates: true,
     data: Object.entries(SETTINGS).map(([key, value]) => ({ key, value })),
   });
+
+  const { SEED_ADMIN_EMAIL: email, SEED_ADMIN_PASSWORD: password, NODE_ENV } = process.env;
+  if (email && password && NODE_ENV !== 'production') {
+    await prisma.user.upsert({
+      where: { email },
+      update: {},
+      create: { name: 'Local Admin', email, role: 'admin', password: await hashPassword(password) },
+    });
+  }
+
+  const shopEmail = process.env.SEED_SHOP_EMAIL;
+  if (shopEmail && password && NODE_ENV !== 'production') {
+    await prisma.user.upsert({
+      where: { email: shopEmail },
+      update: {},
+      create: { name: 'Local Shop', email: shopEmail, role: 'shop', password: await hashPassword(password) },
+    });
+  }
 
   console.log({
     provinces: await prisma.province.count(),

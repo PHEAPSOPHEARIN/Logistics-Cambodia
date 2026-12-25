@@ -1,7 +1,10 @@
 {
-  "rootDir": ".",
-  "testRegex": ".e2e-spec.ts$",
-  "transform": { "^.+\\.ts$": "ts-jest" },
+  "rootDir": "..",
+  "testRegex": "test/.*\\.e2e-spec\\.ts$",
+  "transform": {
+    "^.+\\.(ts|js)$": ["ts-jest", { "tsconfig": { "allowJs": true, "experimentalDecorators": true, "emitDecoratorMetadata": true, "esModuleInterop": true } }]
+  },
+  "transformIgnorePatterns": ["/node_modules/(?!(@fastify/middie/node_modules/)?path-to-regexp/)"],
   "moduleFileExtensions": ["js", "json", "ts"],
   "testEnvironment": "node"
 }
