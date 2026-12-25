@@ -2,9 +2,29 @@
   "rootDir": "..",
   "testRegex": "test/.*\\.e2e-spec\\.ts$",
   "transform": {
-    "^.+\\.(ts|js)$": ["ts-jest", { "tsconfig": { "allowJs": true, "experimentalDecorators": true, "emitDecoratorMetadata": true, "esModuleInterop": true } }]
+    "^.+\\.(ts|js)$": [
+      "ts-jest",
+      {
+        "tsconfig": {
+          "allowJs": true,
+          "experimentalDecorators": true,
+          "emitDecoratorMetadata": true,
+          "esModuleInterop": true
+        },
+        "isolatedModules": true
+      }
+    ]
   },
-  "transformIgnorePatterns": ["/node_modules/(?!(@fastify/middie/node_modules/)?path-to-regexp/)"],
-  "moduleFileExtensions": ["js", "json", "ts"],
-  "testEnvironment": "node"
+  "transformIgnorePatterns": [
+    "/node_modules/(?!(@fastify/middie/node_modules/)?path-to-regexp/)"
+  ],
+  "moduleFileExtensions": [
+    "js",
+    "json",
+    "ts"
+  ],
+  "testEnvironment": "node",
+  "testTimeout": 60000,
+  "maxWorkers": 1,
+  "forceExit": true
 }

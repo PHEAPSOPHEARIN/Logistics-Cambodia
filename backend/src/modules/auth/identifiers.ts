@@ -9,3 +9,7 @@ export function normalizePhone(input: string): string {
 export function normalizeEmail(input: string): string {
   return input.trim().toLowerCase();
 }
+
+/** Finds an account by whichever identifier was typed. */
+export const userWhere = (identifier: string): { email: string } | { phone: string } =>
+  identifier.includes('@') ? { email: normalizeEmail(identifier) } : { phone: normalizePhone(identifier) };
