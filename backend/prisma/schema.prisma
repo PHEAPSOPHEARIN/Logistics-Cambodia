@@ -1,0 +1,379 @@
+// Ported from the Laravel migrations in logistic-api. Table and column names match;
+// deliberate differences are marked "NEW".
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  general
+  master
+  admin
+  manager
+  shop
+  driver
+}
+
+enum ApplicationStatus {
+  pending
+  approved
+  rejected
+}
+
+enum ReferralSource {
+  facebook
+  tiktok
+  referral
+  walk_in
+  google
+  other
+}
+
+enum ActiveStatus {
+  active
+  disabled
+}
+
+enum TransitType {
+  local
+  direct
+  via_hub
+}
+
+enum VehicleStatus {
+  available
+  in_use
+  maintenance
+}
+
+model User {
+  id                  Int       @id @default(autoincrement()) @db.UnsignedInt
+  uuid                String    @unique @default(uuid()) @db.Char(36)
+  identityServiceUuid String?   @map("identity_service_uuid") @db.Char(36)
+  source              String    @default("local")
+  name                String
+  phone               String?   @unique
+  email               String?   @unique
+  password            String?
+  gender              String?
+  dateOfBirthEstimate DateTime? @map("date_of_birth_estimate") @db.Date
+  mustChangePassword  Boolean   @default(false) @map("must_change_password")
+  blockedAt           DateTime? @map("blocked_at")
+  // NEW: replaces is_admin and the Spatie role tables. One role per user.
+  role                UserRole  @default(general)
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+
+  shop                 Shop?
+  assignedVehicle      Vehicle?
+  warehouses           WarehouseUser[]
+  revokedTokens        RevokedToken[]
+  settingsUpdated      Setting[]
+  submittedApplications ShopApplication[] @relation("applicant")
+  reviewedApplications  ShopApplication[] @relation("reviewer")
+  activityLogs         ActivityLog[]
+
+  @@index([identityServiceUuid])
+  @@index([blockedAt])
+  @@map("users")
+}
+
+model PasswordResetToken {
+  email     String    @id
+  token     String
+  createdAt DateTime? @map("created_at")
+
+  @@map("password_reset_tokens")
+}
+
+model Province {
+  id        Int      @id @default(autoincrement()) @db.UnsignedInt
+  uuid      String   @unique @default(uuid()) @db.Char(36)
+  name      String
+  slug      String   @unique
+  zone      Int      @db.TinyInt
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  districts         District[]
+  warehouses        Warehouse[]
+  shops             Shop[]
+  shopApplications  ShopApplication[]
+  routesOrigin      Route[]           @relation("origin")
+  routesDestination Route[]           @relation("destination")
+
+  @@map("provinces")
+}
+
+model District {
+  id         Int      @id @default(autoincrement()) @db.UnsignedInt
+  uuid       String   @unique @default(uuid()) @db.Char(36)
+  provinceId Int      @map("province_id") @db.UnsignedInt
+  name       String
+  slug       String
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  province Province  @relation(fields: [provinceId], references: [id], onDelete: Cascade)
+  communes Commune[]
+
+  @@unique([provinceId, slug])
+  @@map("districts")
+}
+
+model Commune {
+  id         Int      @id @default(autoincrement()) @db.UnsignedInt
+  uuid       String   @unique @default(uuid()) @db.Char(36)
+  districtId Int      @map("district_id") @db.UnsignedInt
+  name       String
+  nameKm     String?  @map("name_km")
+  slug       String
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  district District @relation(fields: [districtId], references: [id], onDelete: Cascade)
+
+  @@unique([districtId, slug])
+  @@map("communes")
+}
+
+model Setting {
+  id        Int      @id @default(autoincrement()) @db.UnsignedInt
+  key       String   @unique
+  value     Json
+  updatedBy Int?     @map("updated_by") @db.UnsignedInt
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  updater User? @relation(fields: [updatedBy], references: [id])
+
+  @@map("settings")
+}
+
+model RevokedToken {
+  id        Int       @id @default(autoincrement()) @db.UnsignedInt
+  jti       String    @unique
+  userId    Int       @map("user_id") @db.UnsignedInt
+  revokedAt DateTime? @map("revoked_at")
+  expiresAt DateTime? @map("expires_at")
+  reason    String?
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("revoked_tokens")
+}
+
+model ShopApplication {
+  id                          Int               @id @default(autoincrement()) @db.UnsignedInt
+  uuid                        String            @unique @default(uuid()) @db.Char(36)
+  // NEW: lets a customer list "my applications"
+  userId                      Int?              @map("user_id") @db.UnsignedInt
+  applicantName               String            @map("applicant_name")
+  phone                       String
+  email                       String?
+  businessName                String            @map("business_name")
+  registrationNumber          String?           @map("registration_number")
+  provinceId                  Int?              @map("province_id") @db.UnsignedInt
+  address                     String?           @db.Text
+  referralSource              ReferralSource?   @map("referral_source")
+  documentBusinessLicensePath String?           @map("document_business_license_path")
+  documentOwnerIdPath         String?           @map("document_owner_id_path")
+  status                      ApplicationStatus @default(pending)
+  reviewedBy                  Int?              @map("reviewed_by") @db.UnsignedInt
+  reviewNote                  String?           @map("review_note") @db.Text
+  submittedAt                 DateTime?         @map("submitted_at")
+  reviewedAt                  DateTime?         @map("reviewed_at")
+  createdAt                   DateTime          @default(now()) @map("created_at")
+  updatedAt                   DateTime          @updatedAt @map("updated_at")
+
+  applicant User?     @relation("applicant", fields: [userId], references: [id], onDelete: SetNull)
+  reviewer  User?     @relation("reviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
+  province  Province? @relation(fields: [provinceId], references: [id], onDelete: SetNull)
+  shops     Shop[]
+
+  @@index([status, provinceId])
+  @@index([phone])
+  @@map("shop_applications")
+}
+
+model Shop {
+  id                  Int       @id @default(autoincrement()) @db.UnsignedInt
+  uuid                String    @unique @default(uuid()) @db.Char(36)
+  ownerUserId         Int       @unique @map("owner_user_id") @db.UnsignedInt
+  shopApplicationId   Int?      @map("shop_application_id") @db.UnsignedInt
+  name                String    @db.VarChar(200)
+  registrationNumber  String?   @map("registration_number") @db.VarChar(100)
+  provinceId          Int?      @map("province_id") @db.UnsignedInt
+  address             String?   @db.Text
+  creditLimitUsd      Decimal   @default(0) @map("credit_limit_usd") @db.Decimal(12, 2)
+  billingCycle        String    @map("billing_cycle") @db.VarChar(30) // daily | weekly | monthly
+  status              String    @db.VarChar(30) // active | suspended | closed
+  customPricing       Json?     @map("custom_pricing")
+  maxDeclaredValueUsd Decimal?  @map("max_declared_value_usd") @db.Decimal(10, 2)
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+  deletedAt           DateTime? @map("deleted_at")
+
+  owner          User             @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  application    ShopApplication? @relation(fields: [shopApplicationId], references: [id], onDelete: SetNull)
+  province       Province?        @relation(fields: [provinceId], references: [id], onDelete: SetNull)
+  priceSnapshots PriceSnapshot[]
+
+  @@index([registrationNumber])
+  @@index([provinceId, status])
+  @@map("shops")
+}
+
+model Warehouse {
+  id         Int      @id @default(autoincrement()) @db.UnsignedInt
+  uuid       String   @unique @default(uuid()) @db.Char(36)
+  provinceId Int      @map("province_id") @db.UnsignedInt
+  name       String   @db.VarChar(150)
+  isHub      Boolean  @default(false) @map("is_hub")
+  address    String?  @db.Text
+  lat        Decimal? @db.Decimal(10, 7)
+  lng        Decimal? @db.Decimal(10, 7)
+  status     String   @db.VarChar(30) // active | inactive
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  province  Province        @relation(fields: [provinceId], references: [id])
+  users     WarehouseUser[]
+  vehicles  Vehicle[]
+  hubRoutes Route[]
+
+  @@index([provinceId, status])
+  @@map("warehouses")
+}
+
+model WarehouseUser {
+  id          Int       @id @default(autoincrement()) @db.UnsignedInt
+  userId      Int       @map("user_id") @db.UnsignedInt
+  warehouseId Int       @map("warehouse_id") @db.UnsignedInt
+  assignedAt  DateTime? @map("assigned_at")
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, warehouseId])
+  @@map("warehouse_user")
+}
+
+model VehicleType {
+  id                  Int          @id @default(autoincrement()) @db.UnsignedInt
+  uuid                String       @unique @default(uuid()) @db.Char(36)
+  name                String       @unique
+  description         String?      @db.Text
+  capacityDescription String?      @map("capacity_description")
+  status              ActiveStatus
+  createdAt           DateTime     @default(now()) @map("created_at")
+  updatedAt           DateTime     @updatedAt @map("updated_at")
+
+  vehicles Vehicle[]
+  routes   RouteVehicleType[]
+
+  @@map("vehicle_types")
+}
+
+model Vehicle {
+  id               Int           @id @default(autoincrement()) @db.UnsignedInt
+  uuid             String        @unique @default(uuid()) @db.Char(36)
+  vehicleTypeId    Int           @map("vehicle_type_id") @db.UnsignedInt
+  name             String
+  licensePlate     String?       @unique @map("license_plate")
+  isDefault        Boolean       @default(false) @map("is_default")
+  warehouseId      Int?          @map("warehouse_id") @db.UnsignedInt
+  assignedDriverId Int?          @unique @map("assigned_driver_id") @db.UnsignedInt
+  status           VehicleStatus @default(available)
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  vehicleType    VehicleType @relation(fields: [vehicleTypeId], references: [id])
+  warehouse      Warehouse?  @relation(fields: [warehouseId], references: [id], onDelete: SetNull)
+  assignedDriver User?       @relation(fields: [assignedDriverId], references: [id], onDelete: SetNull)
+
+  @@index([vehicleTypeId, status])
+  @@map("vehicles")
+}
+
+model Route {
+  id                    Int          @id @default(autoincrement()) @db.UnsignedInt
+  uuid                  String       @unique @default(uuid()) @db.Char(36)
+  originProvinceId      Int          @map("origin_province_id") @db.UnsignedInt
+  destinationProvinceId Int          @map("destination_province_id") @db.UnsignedInt
+  transitType           TransitType  @map("transit_type")
+  hubWarehouseId        Int?         @map("hub_warehouse_id") @db.UnsignedInt
+  slaDays               Int          @map("sla_days") @db.UnsignedInt
+  status                ActiveStatus @default(active)
+  createdAt             DateTime     @default(now()) @map("created_at")
+  updatedAt             DateTime     @updatedAt @map("updated_at")
+
+  originProvince      Province           @relation("origin", fields: [originProvinceId], references: [id])
+  destinationProvince Province           @relation("destination", fields: [destinationProvinceId], references: [id])
+  hubWarehouse        Warehouse?         @relation(fields: [hubWarehouseId], references: [id], onDelete: SetNull)
+  vehicleTypes        RouteVehicleType[]
+
+  // NEW: one route per origin/destination pair
+  @@unique([originProvinceId, destinationProvinceId])
+  @@map("routes")
+}
+
+model RouteVehicleType {
+  id            Int @id @default(autoincrement()) @db.UnsignedInt
+  routeId       Int @map("route_id") @db.UnsignedInt
+  vehicleTypeId Int @map("vehicle_type_id") @db.UnsignedInt
+
+  route       Route       @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  vehicleType VehicleType @relation(fields: [vehicleTypeId], references: [id], onDelete: Cascade)
+
+  // NEW
+  @@unique([routeId, vehicleTypeId])
+  @@map("route_vehicle_types")
+}
+
+// Insert-only: no updated_at.
+model PriceSnapshot {
+  id                  Int      @id @default(autoincrement()) @db.UnsignedInt
+  uuid                String   @unique @default(uuid()) @db.Char(36)
+  shopId              Int?     @map("shop_id") @db.UnsignedInt // null for B2C
+  sizePriceUsd        Decimal? @map("size_price_usd") @db.Decimal(10, 2)
+  deliveryRateUsd     Decimal? @map("delivery_rate_usd") @db.Decimal(10, 2)
+  insurancePremiumUsd Decimal? @map("insurance_premium_usd") @db.Decimal(10, 2)
+  collectionFeeUsd    Decimal? @map("collection_fee_usd") @db.Decimal(10, 2)
+  subtotalUsd         Decimal? @map("subtotal_usd") @db.Decimal(10, 2)
+  discountPct         Decimal? @default(0) @map("discount_pct") @db.Decimal(5, 2)
+  discountAmountUsd   Decimal? @map("discount_amount_usd") @db.Decimal(10, 2)
+  totalUsd            Decimal? @map("total_usd") @db.Decimal(10, 2)
+  exchangeRate        Decimal? @map("exchange_rate") @db.Decimal(10, 4)
+  totalKhr            Decimal? @map("total_khr") @db.Decimal(14, 0)
+  minimumFeeApplied   Boolean  @default(false) @map("minimum_fee_applied")
+  createdAt           DateTime @default(now()) @map("created_at")
+
+  shop Shop? @relation(fields: [shopId], references: [id])
+
+  @@map("price_snapshots")
+}
+
+// NEW: replaces the Spatie activity_log tables.
+model ActivityLog {
+  id          Int      @id @default(autoincrement()) @db.UnsignedInt
+  causerId    Int?     @map("causer_id") @db.UnsignedInt
+  event       String
+  subjectType String?  @map("subject_type")
+  subjectId   Int?     @map("subject_id") @db.UnsignedInt
+  properties  Json?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  causer User? @relation(fields: [causerId], references: [id], onDelete: SetNull)
+
+  @@index([subjectType, subjectId])
+  @@index([createdAt])
+  @@map("activity_logs")
+}
