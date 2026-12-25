@@ -1,7 +1,7 @@
 # Logistics Platform (Node.js)
 
 Port of the Laravel API in `logistic-api`. Done so far: auth, and the admin pages (applications, shops, warehouses, routes, vehicles, pricing, settings)
-with their APIs. Not started: price calculation, orders and delivery, the shop portal pages, AI screening, Flutter.
+with their APIs, and a first Flutter app in [mobile/](mobile/README.md). Not started: price calculation, orders and delivery, the shop portal pages, AI screening.
 
 ## Run the backend
 
