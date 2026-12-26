@@ -100,6 +100,9 @@ describe('admin API', () => {
         .send({ name: `E2E ${run}`, provinceUuid: province.uuid, isHub: false, status: 'active' })
         .expect(201)
     ).body;
+    const updated = (await call('put', `admin/warehouses/${warehouse.uuid}`).send({ address: 'Street 1', lat: 11.5 }).expect(200)).body;
+    expect(updated).toMatchObject({ provinceUuid: province.uuid, address: 'Street 1', lat: 11.5, lng: null });
+    expect(updated).not.toHaveProperty('id');
     await call('post', `admin/warehouses/${warehouse.uuid}/users`).send({ identifier: customerPhone }).expect(204);
     await call('post', `admin/warehouses/${warehouse.uuid}/users`).send({ identifier: customerPhone }).expect(409);
     const [member] = (await call('get', `admin/warehouses/${warehouse.uuid}/users`).expect(200)).body;
