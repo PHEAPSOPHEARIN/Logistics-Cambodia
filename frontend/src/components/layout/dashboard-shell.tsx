@@ -1,4 +1,6 @@
 import { Truck } from "lucide-react";
+import { LanguageSwitch } from "@/components/i18n/language-switch";
+import { getT } from "@/lib/i18n/server";
 import type { User } from "@/lib/server/current-user";
 import { LogoutButton } from "./logout-button";
 import { SideNav } from "./side-nav";
@@ -9,7 +11,7 @@ export interface NavItem {
   href?: string;
 }
 
-export function DashboardShell({
+export async function DashboardShell({
   title,
   nav,
   user,
@@ -20,6 +22,7 @@ export function DashboardShell({
   user: User;
   children: React.ReactNode;
 }) {
+  const t = await getT();
   return (
     <div className="flex flex-1 flex-col md:flex-row">
       <aside className="bg-gradient-to-b from-slate-900 to-indigo-950 p-4 text-white md:sticky md:top-0 md:h-screen md:w-60 md:overflow-y-auto">
@@ -27,7 +30,7 @@ export function DashboardShell({
           <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-indigo-400 to-violet-600">
             <Truck aria-hidden className="size-5" />
           </span>
-          <p className="font-semibold tracking-tight">{title}</p>
+          <p className="font-semibold tracking-tight">{t(title)}</p>
         </div>
         <SideNav items={nav} />
       </aside>
@@ -37,6 +40,7 @@ export function DashboardShell({
             {user.name.charAt(0)}
           </span>
           <span className="text-sm font-medium">{user.name}</span>
+          <LanguageSwitch />
           <LogoutButton />
         </header>
         <main className="flex-1 p-6">{children}</main>

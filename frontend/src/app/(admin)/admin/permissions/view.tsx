@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/i18n/locale-context";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { controlClass, ErrorText, Table } from "@/components/data/controls";
@@ -9,6 +10,7 @@ import { type Level, type PageLevels, PAGES } from "@/lib/permissions";
 import { getRoleAccess, type RoleAccess, updateRoleAccess } from "@/requests/permission";
 
 export function PermissionsView() {
+  const t = useT();
   const client = useQueryClient();
   const [changed, setChanged] = useState<Partial<Record<RoleAccess["role"], PageLevels>>>({});
   const [message, setMessage] = useState("");
@@ -37,19 +39,19 @@ export function PermissionsView() {
 
   return (
     <section className="grid gap-3">
-      <h1 className="text-2xl font-semibold">Permissions</h1>
+      <h1 className="text-2xl font-semibold">{t("Permissions")}</h1>
       <p className="text-sm text-muted-foreground">
-        What each role can do on each page. View means read only. A master always has full access.
+        {t("What each role can do on each page. View means read only. A master always has full access.")}
       </p>
-      <ErrorText>{error || (access.error && toApiError(access.error).message)}</ErrorText>
+      <ErrorText>{t(error || (access.error ? toApiError(access.error).message : ""))}</ErrorText>
       <Table headers={["Page", ...roles.map((r) => r.role)]}>
         {PAGES.map((page) => (
           <tr key={page}>
-            <td className="capitalize">{page}</td>
+            <td className="capitalize">{t(page)}</td>
             {roles.map((r) => (
               <td key={r.role}>
                 <select
-                  aria-label={`${r.role} ${page}`}
+                  aria-label={`${t(r.role)} ${t(page)}`}
                   className={`${controlClass} w-32`}
                   disabled={!r.editable || saving}
                   value={(changed[r.role] ?? r.pages)[page]}
@@ -58,9 +60,9 @@ export function PermissionsView() {
                     setChanged((old) => ({ ...old, [r.role]: { ...(old[r.role] ?? r.pages), [page]: e.target.value as Level } }));
                   }}
                 >
-                  <option value="none">No access</option>
-                  <option value="view">View</option>
-                  <option value="edit">Edit</option>
+                  <option value="none">{t("No access")}</option>
+                  <option value="view">{t("View")}</option>
+                  <option value="edit">{t("Edit")}</option>
                 </select>
               </td>
             ))}
@@ -68,11 +70,11 @@ export function PermissionsView() {
         ))}
       </Table>
       <Button className="justify-self-start" disabled={saving || !Object.keys(changed).length} onClick={save}>
-        {saving ? "Saving…" : "Save"}
+        {saving ? t("Saving…") : t("Save")}
       </Button>
       {message && (
         <p role="status" className="text-sm">
-          {message}
+          {t(message)}
         </p>
       )}
     </section>

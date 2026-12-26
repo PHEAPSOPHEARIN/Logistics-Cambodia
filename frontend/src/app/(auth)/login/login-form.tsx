@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { useT } from "@/components/i18n/locale-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,6 +16,7 @@ const schema = z.object({
 type Values = z.infer<typeof schema>;
 
 export function LoginForm() {
+  const t = useT();
   const {
     register,
     handleSubmit,
@@ -66,7 +68,7 @@ export function LoginForm() {
       />
       {errors[name] && (
         <p id={`${name}-error`} className="text-sm text-destructive">
-          {errors[name].message}
+          {t(errors[name].message ?? "")}
         </p>
       )}
     </div>
@@ -75,15 +77,15 @@ export function LoginForm() {
   return (
     // method="post" keeps the password out of the URL if the form is submitted before scripts load.
     <form method="post" onSubmit={handleSubmit(onSubmit)} className="grid gap-4" noValidate>
-      {field("identifier", "Phone or email", "text", "username")}
-      {field("password", "Password", "password", "current-password")}
+      {field("identifier", t("Phone or email"), "text", "username")}
+      {field("password", t("Password"), "password", "current-password")}
       {errors.root && (
         <p role="alert" className="text-sm text-destructive">
-          {errors.root.message}
+          {t(errors.root.message ?? "")}
         </p>
       )}
       <Button type="submit" disabled={isSubmitting}>
-        {isSubmitting ? "Signing in…" : "Sign in"}
+        {isSubmitting ? t("Signing in…") : t("Sign in")}
       </Button>
     </form>
   );

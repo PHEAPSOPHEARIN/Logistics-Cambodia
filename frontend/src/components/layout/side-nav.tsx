@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useT } from "@/components/i18n/locale-context";
 import { cn } from "@/lib/utils";
 import type { NavItem } from "./dashboard-shell";
 
@@ -37,6 +38,7 @@ const ICONS: Record<string, LucideIcon> = {
 };
 
 export function SideNav({ items }: { items: NavItem[] }) {
+  const t = useT();
   const pathname = usePathname();
   return (
     <nav aria-label="Main">
@@ -60,12 +62,12 @@ export function SideNav({ items }: { items: NavItem[] }) {
                   )}
                 >
                   <Icon aria-hidden className="size-4" />
-                  {item.label}
+                  {t(item.label)}
                 </Link>
               ) : (
                 <span className={cn(base, "text-slate-500")}>
                   <Icon aria-hidden className="size-4" />
-                  {item.label} (soon)
+                  {t(item.label)} ({t("soon")})
                 </span>
               )}
             </li>

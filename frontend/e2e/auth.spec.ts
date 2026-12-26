@@ -24,7 +24,7 @@ test("admin: routing, httpOnly cookies, silent refresh, sign out", async ({ page
   await expect(page).toHaveURL(/\/admin\/dashboard$/);
   await expect(page.getByText("Local Admin")).toBeVisible();
 
-  const cookies = await context.cookies();
+  const cookies = (await context.cookies()).filter((c) => c.name !== "locale");
   expect(cookies.map((c) => [c.name, c.httpOnly]).sort()).toEqual([
     ["logistics_access", true],
     ["logistics_refresh", true],

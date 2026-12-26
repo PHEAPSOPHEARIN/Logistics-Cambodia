@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/i18n/locale-context";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Badge, ErrorText, Modal, Table } from "@/components/data/controls";
@@ -13,6 +14,7 @@ import { optionSources } from "@/requests/option";
 import { assignWarehouseUser, getWarehouseUsers, removeWarehouseUser, warehouseResource } from "@/requests/warehouse";
 
 function Users({ warehouse }: { warehouse: Warehouse }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [identifier, setIdentifier] = useState("");
   const [error, setError] = useState("");
@@ -34,10 +36,10 @@ function Users({ warehouse }: { warehouse: Warehouse }) {
   return (
     <>
       <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-        Users
+        {t("Users")}
       </Button>
       {open && (
-        <Modal title={`Users · ${warehouse.name}`} onClose={() => setOpen(false)}>
+        <Modal title={t("Users · {name}", { name: warehouse.name })} onClose={() => setOpen(false)}>
           <form
             className="mb-3 flex gap-2"
             onSubmit={(e) => {
@@ -45,21 +47,21 @@ function Users({ warehouse }: { warehouse: Warehouse }) {
               run(() => assignWarehouseUser(warehouse.uuid, identifier));
             }}
           >
-            <Input aria-label="Phone or email of an account" placeholder="Phone or email of an account" value={identifier} onChange={(e) => setIdentifier(e.target.value)} />
+            <Input aria-label={t("Phone or email of an account")} placeholder={t("Phone or email of an account")} value={identifier} onChange={(e) => setIdentifier(e.target.value)} />
             <Button type="submit" disabled={!identifier.trim()}>
-              Assign
+              {t("Assign")}
             </Button>
           </form>
-          <ErrorText>{error || (users.error && toApiError(users.error).message)}</ErrorText>
+          <ErrorText>{t(error || (users.error ? toApiError(users.error).message : ""))}</ErrorText>
           <Table headers={["Name", "Contact", "Role", ""]}>
             {users.data?.map((u) => (
               <tr key={u.uuid}>
                 <td>{u.name}</td>
                 <td>{u.phone ?? u.email}</td>
-                <td>{u.role}</td>
+                <td>{t(u.role)}</td>
                 <td>
                   <Button variant="destructive" size="sm" onClick={() => run(() => removeWarehouseUser(warehouse.uuid, u.uuid))}>
-                    Remove
+                    {t("Remove")}
                   </Button>
                 </td>
               </tr>
@@ -67,7 +69,7 @@ function Users({ warehouse }: { warehouse: Warehouse }) {
             {!users.data?.length && (
               <tr>
                 <td colSpan={4} className="text-muted-foreground">
-                  {users.isPending ? "Loading…" : "No users assigned."}
+                  {users.isPending ? t("Loading…") : t("No users assigned.")}
                 </td>
               </tr>
             )}
@@ -79,6 +81,7 @@ function Users({ warehouse }: { warehouse: Warehouse }) {
 }
 
 export function Warehouses() {
+  const t = useT();
   return (
     <ResourcePage<Warehouse>
       title="Warehouses"
@@ -87,7 +90,7 @@ export function Warehouses() {
       columns={[
         { header: "Name", cell: (w) => w.name },
         { header: "Province", cell: (w) => w.provinceName },
-        { header: "Hub", cell: (w) => (w.isHub ? "Yes" : "—") },
+        { header: "Hub", cell: (w) => (w.isHub ? t("Yes") : "—") },
         { header: "Status", cell: (w) => <Badge value={w.status} /> },
       ]}
       canEdit

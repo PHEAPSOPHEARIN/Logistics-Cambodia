@@ -1,6 +1,7 @@
 import { PermissionsView } from "./view";
+import { pageTitle } from "@/lib/i18n/server";
 
-export const metadata = { title: "Permissions · Logistics" };
+export const generateMetadata = () => pageTitle("Permissions");
 
 export default function Page() {
   return <PermissionsView />;

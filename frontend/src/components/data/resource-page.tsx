@@ -2,6 +2,7 @@
 
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { useT } from "@/components/i18n/locale-context";
 import { useCanWrite } from "@/components/permissions-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,11 +43,12 @@ interface Props<T> {
 }
 
 function FilterSelect({ filter, value, onChange }: { filter: Filter; value: string; onChange: (v: string) => void }) {
+  const t = useT();
   const loaded = useOptions(filter.optionsFrom);
   return (
-    <select aria-label={filter.label} className={cn(controlClass, "w-auto")} value={value} onChange={(e) => onChange(e.target.value)}>
-      <option value="">{filter.label}: all</option>
-      {(filter.options ?? loaded.data ?? []).map((o) => (
+    <select aria-label={t(filter.label)} className={cn(controlClass, "w-auto")} value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">{t("{label}: all", { label: t(filter.label) })}</option>
+      {(filter.options?.map((o) => ({ ...o, label: t(o.label) })) ?? loaded.data ?? []).map((o) => (
         <option key={o.value} value={o.value}>
           {o.label}
         </option>
@@ -62,6 +64,7 @@ export function ResourcePage<T extends { uuid: string }>(props: Props<T>) {
   const canEdit = canWrite && props.canEdit;
   const canDelete = canWrite ? props.canDelete : undefined;
   const client = useQueryClient();
+  const t = useT();
   const [typed, setTyped] = useState("");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Record<string, string>>(() =>
@@ -95,7 +98,7 @@ export function ResourcePage<T extends { uuid: string }>(props: Props<T>) {
   }
 
   async function remove(row: T) {
-    if (!window.confirm("Delete this record? This cannot be undone.")) return;
+    if (!window.confirm(t("Delete this record? This cannot be undone."))) return;
     setActionError("");
     try {
       await resource.remove(row.uuid);
@@ -110,9 +113,9 @@ export function ResourcePage<T extends { uuid: string }>(props: Props<T>) {
   return (
     <section className="grid gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-2xl font-semibold">{title}</h1>
+        <h1 className="mr-auto text-2xl font-semibold">{t(title)}</h1>
         {searchLabel && (
-          <Input aria-label={searchLabel} placeholder={searchLabel} className="w-56" value={typed} onChange={(e) => setTyped(e.target.value)} />
+          <Input aria-label={t(searchLabel)} placeholder={t(searchLabel)} className="w-56" value={typed} onChange={(e) => setTyped(e.target.value)} />
         )}
         {filters.map((filter) => (
           <FilterSelect
@@ -122,9 +125,9 @@ export function ResourcePage<T extends { uuid: string }>(props: Props<T>) {
             onChange={(v) => setSelected((old) => ({ ...old, [filter.name]: v }))}
           />
         ))}
-        {create && <Button onClick={() => setEditing("new")}>{create.label}</Button>}
+        {create && <Button onClick={() => setEditing("new")}>{t(create.label)}</Button>}
       </div>
-      <ErrorText>{actionError || (list.error && toApiError(list.error).message)}</ErrorText>
+      <ErrorText>{t(actionError || (list.error ? toApiError(list.error).message : ""))}</ErrorText>
       <Table headers={[...columns.map((c) => c.header), ...(hasActions ? [""] : [])]}>
         {rows.map((row) => (
           <tr key={row.uuid}>
@@ -137,12 +140,12 @@ export function ResourcePage<T extends { uuid: string }>(props: Props<T>) {
                   {rowAction?.(row, refresh)}
                   {canEdit && (
                     <Button variant="outline" size="sm" onClick={() => setEditing(row)}>
-                      Edit
+                      {t("Edit")}
                     </Button>
                   )}
                   {canDelete?.(row) && (
                     <Button variant="destructive" size="sm" onClick={() => remove(row)}>
-                      Delete
+                      {t("Delete")}
                     </Button>
                   )}
                 </div>
@@ -153,19 +156,19 @@ export function ResourcePage<T extends { uuid: string }>(props: Props<T>) {
         {!rows.length && (
           <tr>
             <td colSpan={columns.length + 1} className="text-muted-foreground">
-              {list.isPending ? "Loading…" : "Nothing to show."}
+              {list.isPending ? t("Loading…") : t("Nothing to show.")}
             </td>
           </tr>
         )}
       </Table>
       {list.hasNextPage && (
         <Button variant="outline" className="justify-self-center" disabled={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>
-          Load more
+          {t("Load more")}
         </Button>
       )}
       {editing && fields && (
         <FormModal
-          title={editing === "new" ? create!.label : "Edit"}
+          title={editing === "new" ? t(create!.label) : t("Edit")}
           fields={fields}
           initial={editing === "new" ? create!.initial : (toEditable?.(editing) ?? editing)}
           editing={editing !== "new"}

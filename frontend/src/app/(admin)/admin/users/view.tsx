@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/i18n/locale-context";
 import { Badge } from "@/components/data/controls";
 import { toOptions } from "@/components/data/form-modal";
 import { ResourcePage } from "@/components/data/resource-page";
@@ -9,6 +10,7 @@ import { userResource } from "@/requests/user";
 const ROLES = toOptions(["general", "driver", "manager", "admin", "shop", "master"]);
 
 export function Users() {
+  const t = useT();
   return (
     <ResourcePage<AccountUser>
       title="Users"
@@ -19,7 +21,7 @@ export function Users() {
         { header: "Name", cell: (u) => u.name },
         { header: "Phone", cell: (u) => u.phone ?? "—" },
         { header: "Email", cell: (u) => u.email ?? "—" },
-        { header: "Role", cell: (u) => u.role },
+        { header: "Role", cell: (u) => t(u.role) },
         { header: "Status", cell: (u) => <Badge value={u.blocked ? "blocked" : "active"} /> },
       ]}
       create={{ label: "Add user", initial: { role: "general", blocked: false } }}

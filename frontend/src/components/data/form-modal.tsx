@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { useT } from "@/components/i18n/locale-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { type ApiError, toApiError } from "@/lib/errors";
@@ -27,8 +28,10 @@ export function useOptions(path?: string) {
 }
 
 function Control({ field, value, onChange }: { field: Field; value: FieldValue; onChange: (v: FieldValue) => void }) {
+  const t = useT();
   const loaded = useOptions(field.optionsFrom);
-  const options = field.options ?? loaded.data ?? [];
+  // Only fixed choices are translated; loaded ones are names from the database.
+  const options = field.options?.map((o) => ({ ...o, label: t(o.label) })) ?? loaded.data ?? [];
   const id = `field-${field.name}`;
   if (field.type === "checkbox") {
     return <input id={id} type="checkbox" checked={value as boolean} onChange={(e) => onChange(e.target.checked)} />;
@@ -87,6 +90,7 @@ export function FormModal({
   onSubmit: (body: Record<string, unknown>) => Promise<unknown>;
   onClose: () => void;
 }) {
+  const t = useT();
   const [values, setValues] = useState(() => toFormValues(fields, initial));
   const [error, setError] = useState<ApiError | null>(null);
   const [saving, setSaving] = useState(false);
@@ -112,18 +116,18 @@ export function FormModal({
         {fields.map((field) => (
           <div key={field.name} className="grid gap-1">
             <label htmlFor={`field-${field.name}`} className="text-sm font-medium">
-              {field.label}
+              {t(field.label)}
               {field.required && " *"}
             </label>
             <Control field={field} value={values[field.name]} onChange={(v) => setValues((old) => ({ ...old, [field.name]: v }))} />
-            <ErrorText>{error?.fields[field.name]}</ErrorText>
+            <ErrorText>{error?.fields[field.name] && t(error.fields[field.name])}</ErrorText>
           </div>
         ))}
         <ErrorText>
-          {error && [error.message, ...unmatched.map(([name, message]) => `${name}: ${message}`)].join("\n")}
+          {error && [t(error.message), ...unmatched.map(([name, message]) => `${name}: ${message}`)].join("\n")}
         </ErrorText>
         <Button type="submit" disabled={saving}>
-          {saving ? "Saving…" : "Save"}
+          {saving ? t("Saving…") : t("Save")}
         </Button>
       </form>
     </Modal>

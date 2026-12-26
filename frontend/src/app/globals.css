@@ -7,7 +7,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-geist-sans), var(--font-khmer), sans-serif;
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -126,5 +126,9 @@
   }
   html {
     @apply font-sans;
+  }
+  /* Khmer marks stack above and below the letters, so lines need more room. */
+  html:lang(km) body {
+    line-height: 1.7;
   }
 }

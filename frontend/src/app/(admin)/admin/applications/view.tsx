@@ -1,11 +1,13 @@
 "use client";
 
+import { useLocale, useT } from "@/components/i18n/locale-context";
 import { useState } from "react";
 import { Badge, controlClass, ErrorText, Modal } from "@/components/data/controls";
 import { toOptions } from "@/components/data/form-modal";
 import { ResourcePage } from "@/components/data/resource-page";
 import { Button } from "@/components/ui/button";
 import { toApiError } from "@/lib/errors";
+import { dateLocale } from "@/lib/i18n/translate";
 import type { Application } from "@/lib/types";
 import { applicationResource, reviewApplication, type ReviewResult } from "@/requests/application";
 import { optionSources } from "@/requests/option";
@@ -13,6 +15,8 @@ import { optionSources } from "@/requests/option";
 const SOURCES = toOptions(["facebook", "tiktok", "referral", "walk_in", "google", "other"]);
 
 function Review({ application, refresh }: { application: Application; refresh: () => void }) {
+  const t = useT();
+  const locale = useLocale();
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
@@ -50,8 +54,8 @@ function Review({ application, refresh }: { application: Application; refresh: (
     ["Registration", application.registrationNumber],
     ["Province", application.provinceName],
     ["Address", application.address],
-    ["Heard of us", application.referralSource],
-    ["Submitted", application.submittedAt && new Date(application.submittedAt).toLocaleString()],
+    ["Heard of us", application.referralSource && t(application.referralSource.replace(/_/g, " "))],
+    ["Submitted", application.submittedAt && new Date(application.submittedAt).toLocaleString(dateLocale(locale))],
     ["Reviewed by", application.reviewedBy],
     ["Note", application.reviewNote],
   ];
@@ -59,7 +63,7 @@ function Review({ application, refresh }: { application: Application; refresh: (
   return (
     <>
       <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-        {application.status === "pending" ? "Review" : "View"}
+        {application.status === "pending" ? t("Review") : t("View")}
       </Button>
       {open && (
         <Modal title={application.businessName} onClose={close}>
@@ -68,7 +72,7 @@ function Review({ application, refresh }: { application: Application; refresh: (
               ([label, value]) =>
                 value && (
                   <div key={label} className="contents">
-                    <dt className="text-muted-foreground">{label}</dt>
+                    <dt className="text-muted-foreground">{t(label)}</dt>
                     <dd>{value}</dd>
                   </div>
                 ),
@@ -76,29 +80,29 @@ function Review({ application, refresh }: { application: Application; refresh: (
           </dl>
           {done ? (
             <div role="status" className="mt-4 rounded-lg border p-3 text-sm">
-              <p className="font-medium">{done.status === "approved" ? "Shop created." : "Application rejected."}</p>
+              <p className="font-medium">{done.status === "approved" ? t("Shop created.") : t("Application rejected.")}</p>
               {done.temporaryPassword && (
                 <p className="mt-1">
-                  Give the owner this temporary password now; it is not shown again:{" "}
+                  {t("Give the owner this temporary password now; it is not shown again:")}{" "}
                   <code className="font-mono font-semibold select-all">{done.temporaryPassword}</code>
                 </p>
               )}
-              <p className="mt-1 text-muted-foreground">SMS is not connected yet, so nothing was sent to the applicant.</p>
+              <p className="mt-1 text-muted-foreground">{t("SMS is not connected yet, so nothing was sent to the applicant.")}</p>
             </div>
           ) : (
             application.status === "pending" && (
               <div className="mt-4 grid gap-2">
                 <label htmlFor="review-note" className="text-sm font-medium">
-                  Note (required to reject)
+                  {t("Note (required to reject)")}
                 </label>
                 <textarea id="review-note" rows={3} className={`${controlClass} h-auto py-2`} value={note} onChange={(e) => setNote(e.target.value)} />
-                <ErrorText>{error}</ErrorText>
+                <ErrorText>{t(error)}</ErrorText>
                 <div className="flex gap-2">
                   <Button disabled={busy} onClick={() => review("approved")}>
-                    Approve
+                    {t("Approve")}
                   </Button>
                   <Button variant="destructive" disabled={busy} onClick={() => review("rejected")}>
-                    Reject
+                    {t("Reject")}
                   </Button>
                 </div>
               </div>

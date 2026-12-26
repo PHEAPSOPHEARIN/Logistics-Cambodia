@@ -2,8 +2,9 @@ import { Building2, ClipboardList, Route, Store, Tag, Truck, Users } from "lucid
 import Link from "next/link";
 import { canSee } from "@/lib/permissions";
 import { getPermissions } from "@/lib/server/permissions";
+import { getT, pageTitle } from "@/lib/i18n/server";
 
-export const metadata = { title: "Dashboard · Logistics" };
+export const generateMetadata = () => pageTitle("Dashboard");
 
 const SHORTCUTS = [
   { href: "/admin/applications", title: "Applications", text: "Review new shop requests", icon: ClipboardList, tone: "from-amber-400 to-orange-500" },
@@ -17,11 +18,12 @@ const SHORTCUTS = [
 
 export default async function DashboardPage() {
   const levels = await getPermissions();
+  const t = await getT();
   return (
     <div className="grid gap-6">
       <div className="rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 p-6 text-white shadow-lg shadow-indigo-500/20">
-        <h1 className="text-2xl font-semibold">Dashboard</h1>
-        <p className="mt-1 text-indigo-100">Figures will appear here once the orders API is available.</p>
+        <h1 className="text-2xl font-semibold">{t("Dashboard")}</h1>
+        <p className="mt-1 text-indigo-100">{t("Figures will appear here once the orders API is available.")}</p>
       </div>
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {SHORTCUTS.filter((s) => canSee(levels, s.href)).map(({ href, title, text, icon: Icon, tone }) => (
@@ -31,8 +33,8 @@ export default async function DashboardPage() {
                 <Icon aria-hidden className="size-6" />
               </span>
               <span>
-                <span className="block font-semibold">{title}</span>
-                <span className="block text-sm text-muted-foreground">{text}</span>
+                <span className="block font-semibold">{t(title)}</span>
+                <span className="block text-sm text-muted-foreground">{t(text)}</span>
               </span>
             </Link>
           </li>

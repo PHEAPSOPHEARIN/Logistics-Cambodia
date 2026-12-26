@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
+import { useT } from "@/components/i18n/locale-context";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -8,6 +9,7 @@ export const controlClass =
   "h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => {
@@ -26,7 +28,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
           {title}
         </h2>
         <Button variant="ghost" size="sm" onClick={onClose}>
-          Close
+          {t("Close")}
         </Button>
       </div>
       {children}
@@ -35,6 +37,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
 }
 
 export function Table({ headers, children }: { headers: string[]; children: React.ReactNode }) {
+  const t = useT();
   return (
     <div className="overflow-x-auto rounded-2xl border bg-card shadow-sm">
       <table className="w-full text-left text-sm [&_td]:border-t [&_td]:px-4 [&_td]:py-3 [&_th]:px-4 [&_th]:py-3 [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-muted/60">
@@ -42,7 +45,7 @@ export function Table({ headers, children }: { headers: string[]; children: Reac
           <tr>
             {headers.map((header, i) => (
               <th key={i} className="font-semibold">
-                {header}
+                {header && t(header)}
               </th>
             ))}
           </tr>
@@ -54,10 +57,11 @@ export function Table({ headers, children }: { headers: string[]; children: Reac
 }
 
 export function Badge({ value }: { value: string }) {
+  const t = useT();
   const tone =
     { active: "bg-green-100 text-green-800", approved: "bg-green-100 text-green-800", available: "bg-green-100 text-green-800", pending: "bg-amber-100 text-amber-800", maintenance: "bg-amber-100 text-amber-800", suspended: "bg-amber-100 text-amber-800", rejected: "bg-red-100 text-red-800", blocked: "bg-red-100 text-red-800", closed: "bg-red-100 text-red-800" }[value] ??
     "bg-muted text-muted-foreground";
-  return <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap capitalize", tone)}>{value.replace(/_/g, " ")}</span>;
+  return <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap capitalize", tone)}>{t(value.replace(/_/g, " "))}</span>;
 }
 
 export function ErrorText({ children }: { children?: React.ReactNode }) {

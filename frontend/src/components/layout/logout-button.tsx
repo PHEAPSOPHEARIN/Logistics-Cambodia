@@ -1,8 +1,10 @@
 "use client";
 
+import { useT } from "@/components/i18n/locale-context";
 import { Button } from "@/components/ui/button";
 
 export function LogoutButton() {
+  const t = useT();
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
     // A full load on purpose: it drops pages cached for the signed-out user.
@@ -11,7 +13,7 @@ export function LogoutButton() {
   }
   return (
     <Button variant="outline" size="sm" onClick={logout}>
-      Sign out
+      {t("Sign out")}
     </Button>
   );
 }
