@@ -7,24 +7,25 @@ import { toOptions } from "@/components/data/form-modal";
 import { ResourcePage } from "@/components/data/resource-page";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { api } from "@/lib/api-client";
 import { toApiError } from "@/lib/errors";
-import type { Warehouse, WarehouseUser } from "@/lib/types";
+import type { Warehouse } from "@/lib/types";
+import { optionSources } from "@/requests/option";
+import { assignWarehouseUser, getWarehouseUsers, removeWarehouseUser, warehouseResource } from "@/requests/warehouse";
 
 function Users({ warehouse }: { warehouse: Warehouse }) {
   const [open, setOpen] = useState(false);
   const [identifier, setIdentifier] = useState("");
   const [error, setError] = useState("");
   const client = useQueryClient();
-  const path = `admin/warehouses/${warehouse.uuid}/users`;
-  const users = useQuery({ queryKey: [path], enabled: open, queryFn: async () => (await api.get<WarehouseUser[]>(path)).data });
+  const queryKey = ["warehouse-users", warehouse.uuid];
+  const users = useQuery({ queryKey, enabled: open, queryFn: () => getWarehouseUsers(warehouse.uuid) });
 
   async function run(action: () => Promise<unknown>) {
     setError("");
     try {
       await action();
       setIdentifier("");
-      await client.invalidateQueries({ queryKey: [path] });
+      await client.invalidateQueries({ queryKey });
     } catch (cause) {
       setError(toApiError(cause).message);
     }
@@ -41,7 +42,7 @@ function Users({ warehouse }: { warehouse: Warehouse }) {
             className="mb-3 flex gap-2"
             onSubmit={(e) => {
               e.preventDefault();
-              run(() => api.post(path, { identifier }));
+              run(() => assignWarehouseUser(warehouse.uuid, identifier));
             }}
           >
             <Input aria-label="Phone or email of an account" placeholder="Phone or email of an account" value={identifier} onChange={(e) => setIdentifier(e.target.value)} />
@@ -57,7 +58,7 @@ function Users({ warehouse }: { warehouse: Warehouse }) {
                 <td>{u.phone ?? u.email}</td>
                 <td>{u.role}</td>
                 <td>
-                  <Button variant="destructive" size="sm" onClick={() => run(() => api.delete(`${path}/${u.uuid}`))}>
+                  <Button variant="destructive" size="sm" onClick={() => run(() => removeWarehouseUser(warehouse.uuid, u.uuid))}>
                     Remove
                   </Button>
                 </td>
@@ -81,7 +82,7 @@ export function Warehouses() {
   return (
     <ResourcePage<Warehouse>
       title="Warehouses"
-      path="admin/warehouses"
+      resource={warehouseResource}
       searchLabel="Search name"
       columns={[
         { header: "Name", cell: (w) => w.name },
@@ -93,7 +94,7 @@ export function Warehouses() {
       create={{ label: "New warehouse", initial: { status: "active" } }}
       fields={[
         { name: "name", label: "Name", required: true },
-        { name: "provinceUuid", label: "Province", type: "select", optionsFrom: "provinces", required: true },
+        { name: "provinceUuid", label: "Province", type: "select", optionsFrom: optionSources.provinces, required: true },
         { name: "address", label: "Address", type: "textarea" },
         { name: "lat", label: "Latitude", type: "number", nullable: true },
         { name: "lng", label: "Longitude", type: "number", nullable: true },

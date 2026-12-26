@@ -6,23 +6,11 @@ import { controlClass, ErrorText, Table } from "@/components/data/controls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { api } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { toApiError } from "@/lib/errors";
 import type { Province } from "@/lib/types";
-
-type Tier = { min: number; max: number | null; premium: number };
-interface Settings {
-  base_rate?: { amount: number };
-  cbm_rate?: { amount: number };
-  minimum_fee?: { amount: number };
-  collection_fee_rate?: { amount: number };
-  exchange_rate?: { rate: number };
-  size_prices?: Record<string, number>;
-  insurance_tiers?: Tier[];
-  zone_pair_rates?: Record<string, number>;
-  province_pair_rates?: Record<string, number>;
-}
+import { getPricing, type PricingSettings, type Tier, updatePricing } from "@/requests/pricing";
+import { getAllProvinces } from "@/requests/province";
 
 const num = (value: string) => (value.trim() === "" ? NaN : Number(value));
 
@@ -35,7 +23,7 @@ function Section({ title, save, children }: { title: string; save: () => [key: s
     event.preventDefault();
     setMessage(null);
     try {
-      for (const [key, value] of save()) await api.put(`admin/pricing/${key}`, { value });
+      for (const [key, value] of save()) await updatePricing(key, value);
       setMessage({ ok: true, text: "Saved." });
       client.invalidateQueries({ queryKey: ["admin/pricing"] });
     } catch (error) {
@@ -78,7 +66,7 @@ function NumberInput({ label, value, onChange, hideLabel }: { label: string; val
   );
 }
 
-function General({ settings }: { settings: Settings }) {
+function General({ settings }: { settings: PricingSettings }) {
   const SIZES = ["s", "m", "l", "xl"];
   const [v, setV] = useState<Record<string, string>>(() => ({
     base_rate: String(settings.base_rate?.amount ?? ""),
@@ -221,8 +209,8 @@ function ProvincePairs({ initial, provinces }: { initial: Record<string, number>
 }
 
 export function Pricing() {
-  const settings = useQuery({ queryKey: ["admin/pricing"], queryFn: async () => (await api.get<Settings>("admin/pricing")).data });
-  const provinces = useQuery({ queryKey: ["provinces"], queryFn: async () => (await api.get<Province[]>("provinces")).data });
+  const settings = useQuery({ queryKey: ["admin/pricing"], queryFn: getPricing });
+  const provinces = useQuery({ queryKey: ["provinces"], queryFn: getAllProvinces });
   const error = settings.error ?? provinces.error;
   return (
     <div className="grid max-w-4xl gap-4">

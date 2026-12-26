@@ -5,9 +5,11 @@ import { useState } from "react";
 import { ErrorText, Table } from "@/components/data/controls";
 import { ResourcePage } from "@/components/data/resource-page";
 import { Button } from "@/components/ui/button";
-import { api } from "@/lib/api-client";
 import { toApiError } from "@/lib/errors";
-import type { Activity, Province } from "@/lib/types";
+import type { Province } from "@/lib/types";
+import { getActivity } from "@/requests/activity";
+import { provinceResource } from "@/requests/province";
+import { bulkSeedRoutes } from "@/requests/route";
 
 export function Settings() {
   const client = useQueryClient();
@@ -17,7 +19,7 @@ export function Settings() {
   const activity = useQuery({
     queryKey: ["admin/activity"],
     staleTime: 0,
-    queryFn: async () => (await api.get<Activity[]>("admin/activity")).data,
+    queryFn: getActivity,
   });
 
   async function seed() {
@@ -25,7 +27,7 @@ export function Settings() {
     setMessage("");
     setError("");
     try {
-      const { data } = await api.post<{ created: number }>("admin/routes/bulk-seed");
+      const data = await bulkSeedRoutes();
       setMessage(data.created ? `Created ${data.created} routes.` : "Every province pair already has a route.");
       client.invalidateQueries({ queryKey: ["admin/activity"] });
     } catch (cause) {
@@ -52,8 +54,7 @@ export function Settings() {
       </section>
       <ResourcePage<Province>
         title="Province zones"
-        path="admin/provinces"
-        listPath="provinces"
+        resource={provinceResource}
         columns={[
           { header: "Province", cell: (p) => p.name },
           { header: "Zone", cell: (p) => p.zone },

@@ -4,6 +4,8 @@ import { Badge } from "@/components/data/controls";
 import { toOptions } from "@/components/data/form-modal";
 import { ResourcePage } from "@/components/data/resource-page";
 import type { Shop } from "@/lib/types";
+import { optionSources } from "@/requests/option";
+import { shopResource } from "@/requests/shop";
 
 const STATUSES = toOptions(["active", "suspended", "closed"]);
 
@@ -11,7 +13,7 @@ export function Shops() {
   return (
     <ResourcePage<Shop>
       title="Shops"
-      path="admin/shops"
+      resource={shopResource}
       searchLabel="Search shop name"
       filters={[{ name: "status", label: "Status", options: STATUSES }]}
       columns={[
@@ -27,7 +29,7 @@ export function Shops() {
       fields={[
         { name: "name", label: "Name", required: true },
         { name: "registrationNumber", label: "Registration number" },
-        { name: "provinceUuid", label: "Province", type: "select", optionsFrom: "provinces" },
+        { name: "provinceUuid", label: "Province", type: "select", optionsFrom: optionSources.provinces },
         { name: "address", label: "Address", type: "textarea" },
         { name: "status", label: "Status", type: "select", options: STATUSES, required: true },
         { name: "billingCycle", label: "Billing cycle", type: "select", options: toOptions(["daily", "weekly", "monthly"]), required: true },

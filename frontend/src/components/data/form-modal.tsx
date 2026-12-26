@@ -4,20 +4,15 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { api } from "@/lib/api-client";
 import { type ApiError, toApiError } from "@/lib/errors";
 import { type FieldSpec, type FieldValue, toFormValues, toRequestBody } from "@/lib/form";
+import { getOptions, type Option } from "@/requests/option";
 import { controlClass, ErrorText, Modal } from "./controls";
-
-export interface Option {
-  value: string;
-  label: string;
-}
 
 export interface Field extends FieldSpec {
   label: string;
   options?: Option[];
-  /** Loads options from an API list (a plain array or a page of up to 100). */
+  /** One of optionSources */
   optionsFrom?: string;
 }
 
@@ -27,13 +22,7 @@ export function useOptions(path?: string) {
   return useQuery({
     queryKey: ["options", path],
     enabled: !!path,
-    queryFn: async (): Promise<Option[]> => {
-      const { data } = await api.get(path!);
-      return (Array.isArray(data) ? data : data.data).map((row: { uuid: string; name: string }) => ({
-        value: row.uuid,
-        label: row.name,
-      }));
-    },
+    queryFn: () => getOptions(path!),
   });
 }
 

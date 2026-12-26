@@ -3,19 +3,17 @@
 import { Badge } from "@/components/data/controls";
 import { toOptions } from "@/components/data/form-modal";
 import { ResourcePage } from "@/components/data/resource-page";
-import type { Route } from "@/lib/types";
-
-// The form edits vehicle types as a list of ids.
-type Row = Route & { vehicleTypeUuids?: string[] };
+import { optionSources } from "@/requests/option";
+import { routeResource, type RouteRow } from "@/requests/route";
 
 export function Routes() {
   return (
-    <ResourcePage<Row>
+    <ResourcePage<RouteRow>
       title="Routes"
-      path="admin/routes"
+      resource={routeResource}
       searchLabel="Search destination"
       filters={[
-        { name: "originUuid", label: "Origin", optionsFrom: "provinces" },
+        { name: "originUuid", label: "Origin", optionsFrom: optionSources.provinces },
         { name: "transitType", label: "Transit", options: toOptions(["local", "direct", "via_hub"]) },
       ]}
       columns={[
@@ -31,7 +29,7 @@ export function Routes() {
       fields={[
         { name: "slaDays", label: "SLA (days)", type: "number", required: true },
         { name: "status", label: "Status", type: "select", options: toOptions(["active", "disabled"]), required: true },
-        { name: "vehicleTypeUuids", label: "Vehicle types", type: "multiselect", optionsFrom: "admin/vehicle-types?limit=100" },
+        { name: "vehicleTypeUuids", label: "Vehicle types", type: "multiselect", optionsFrom: optionSources.vehicleTypes },
       ]}
     />
   );

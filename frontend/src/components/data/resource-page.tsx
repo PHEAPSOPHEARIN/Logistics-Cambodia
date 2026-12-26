@@ -5,12 +5,12 @@ import { useEffect, useState } from "react";
 import { useCanWrite } from "@/components/permissions-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { api } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { toApiError } from "@/lib/errors";
-import type { Page } from "@/lib/types";
+import type { Option } from "@/requests/option";
+import type { Resource } from "@/requests/resource";
 import { controlClass, ErrorText, Table } from "./controls";
-import { type Field, FormModal, type Option, useOptions } from "./form-modal";
+import { type Field, FormModal, useOptions } from "./form-modal";
 
 export interface Column<T> {
   header: string;
@@ -27,10 +27,8 @@ export interface Filter {
 
 interface Props<T> {
   title: string;
-  /** API path of the list and of writes, e.g. "admin/shops" */
-  path: string;
-  /** Only when reading uses another path than writing */
-  listPath?: string;
+  /** The API calls, from src/requests */
+  resource: Resource<T>;
   columns: Column<T>[];
   fields?: Field[];
   filters?: Filter[];
@@ -58,8 +56,8 @@ function FilterSelect({ filter, value, onChange }: { filter: Filter; value: stri
 }
 
 export function ResourcePage<T extends { uuid: string }>(props: Props<T>) {
-  const { title, path, listPath = path, columns, fields, filters = [], searchLabel, rowAction, toEditable } = props;
-  const canWrite = useCanWrite(path);
+  const { title, resource, columns, fields, filters = [], searchLabel, rowAction, toEditable } = props;
+  const canWrite = useCanWrite(resource.path);
   const create = canWrite ? props.create : undefined;
   const canEdit = canWrite && props.canEdit;
   const canDelete = canWrite ? props.canDelete : undefined;
@@ -79,23 +77,20 @@ export function ResourcePage<T extends { uuid: string }>(props: Props<T>) {
 
   const params = Object.fromEntries(Object.entries({ ...selected, search }).filter(([, v]) => v));
   const list = useInfiniteQuery({
-    queryKey: [listPath, params],
+    queryKey: [resource.listPath, params],
     initialPageParam: "",
-    queryFn: async ({ pageParam }): Promise<Page<T>> => {
-      const { data } = await api.get(listPath, { params: { ...params, ...(pageParam ? { cursor: pageParam } : {}) } });
-      return Array.isArray(data) ? { data, nextCursor: null } : data;
-    },
+    queryFn: ({ pageParam }) => resource.getPage(params, pageParam),
     getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
   const rows = list.data?.pages.flatMap((p) => p.data) ?? [];
   const refresh = () => {
-    client.invalidateQueries({ queryKey: [listPath] });
+    client.invalidateQueries({ queryKey: [resource.listPath] });
     client.invalidateQueries({ queryKey: ["options"] });
   };
 
   async function save(body: Record<string, unknown>) {
-    if (editing === "new") await api.post(path, body);
-    else await api.put(`${path}/${editing!.uuid}`, body);
+    if (editing === "new") await resource.create(body);
+    else await resource.update(editing!.uuid, body);
     refresh();
   }
 
@@ -103,7 +98,7 @@ export function ResourcePage<T extends { uuid: string }>(props: Props<T>) {
     if (!window.confirm("Delete this record? This cannot be undone.")) return;
     setActionError("");
     try {
-      await api.delete(`${path}/${row.uuid}`);
+      await resource.remove(row.uuid);
       refresh();
     } catch (error) {
       setActionError(toApiError(error).message);

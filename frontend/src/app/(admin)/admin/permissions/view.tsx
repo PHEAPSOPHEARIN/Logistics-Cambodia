@@ -4,15 +4,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { controlClass, ErrorText, Table } from "@/components/data/controls";
 import { Button } from "@/components/ui/button";
-import { api } from "@/lib/api-client";
 import { toApiError } from "@/lib/errors";
 import { type Level, type PageLevels, PAGES } from "@/lib/permissions";
-
-interface RoleAccess {
-  role: "admin" | "manager";
-  editable: boolean;
-  pages: PageLevels;
-}
+import { getRoleAccess, type RoleAccess, updateRoleAccess } from "@/requests/permission";
 
 export function PermissionsView() {
   const client = useQueryClient();
@@ -22,7 +16,7 @@ export function PermissionsView() {
   const [saving, setSaving] = useState(false);
   const access = useQuery({
     queryKey: ["admin/permissions"],
-    queryFn: async () => (await api.get<RoleAccess[]>("admin/permissions")).data,
+    queryFn: getRoleAccess,
   });
   const roles = access.data ?? [];
 
@@ -31,7 +25,7 @@ export function PermissionsView() {
     setMessage("");
     setError("");
     try {
-      for (const [role, pages] of Object.entries(changed)) await api.put(`admin/permissions/${role}`, pages);
+      for (const [role, pages] of Object.entries(changed)) await updateRoleAccess(role, pages);
       await client.invalidateQueries({ queryKey: ["admin/permissions"] });
       setChanged({});
       setMessage("Saved.");

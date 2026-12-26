@@ -4,13 +4,15 @@ import { Badge } from "@/components/data/controls";
 import { toOptions } from "@/components/data/form-modal";
 import { ResourcePage } from "@/components/data/resource-page";
 import type { Vehicle, VehicleType } from "@/lib/types";
+import { optionSources } from "@/requests/option";
+import { vehicleResource, vehicleTypeResource } from "@/requests/vehicle";
 
 export function Vehicles() {
   return (
     <div className="grid gap-8">
       <ResourcePage<Vehicle>
         title="Vehicles"
-        path="admin/vehicles"
+        resource={vehicleResource}
         searchLabel="Search name or plate"
         columns={[
           { header: "Name", cell: (v) => v.name },
@@ -25,9 +27,9 @@ export function Vehicles() {
         create={{ label: "New vehicle", initial: { status: "available" } }}
         fields={[
           { name: "name", label: "Name", required: true },
-          { name: "vehicleTypeUuid", label: "Type", type: "select", optionsFrom: "admin/vehicle-types?limit=100", required: true },
+          { name: "vehicleTypeUuid", label: "Type", type: "select", optionsFrom: optionSources.vehicleTypes, required: true },
           { name: "licensePlate", label: "License plate", nullable: true },
-          { name: "warehouseUuid", label: "Warehouse", type: "select", optionsFrom: "admin/warehouses?limit=100", nullable: true },
+          { name: "warehouseUuid", label: "Warehouse", type: "select", optionsFrom: optionSources.warehouses, nullable: true },
           { name: "driver", label: "Driver (phone or email of a driver account)", nullable: true },
           { name: "isDefault", label: "Default vehicle", type: "checkbox" },
           { name: "status", label: "Status", type: "select", options: toOptions(["available", "in_use", "maintenance"]), required: true },
@@ -35,7 +37,7 @@ export function Vehicles() {
       />
       <ResourcePage<VehicleType>
         title="Vehicle types"
-        path="admin/vehicle-types"
+        resource={vehicleTypeResource}
         columns={[
           { header: "Name", cell: (t) => t.name },
           { header: "Capacity", cell: (t) => t.capacityDescription ?? "—" },

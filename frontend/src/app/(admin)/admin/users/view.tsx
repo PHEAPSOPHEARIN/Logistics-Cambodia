@@ -4,6 +4,7 @@ import { Badge } from "@/components/data/controls";
 import { toOptions } from "@/components/data/form-modal";
 import { ResourcePage } from "@/components/data/resource-page";
 import type { AccountUser } from "@/lib/types";
+import { userResource } from "@/requests/user";
 
 const ROLES = toOptions(["general", "driver", "manager", "admin", "shop", "master"]);
 
@@ -11,7 +12,7 @@ export function Users() {
   return (
     <ResourcePage<AccountUser>
       title="Users"
-      path="admin/users"
+      resource={userResource}
       searchLabel="Search name, phone, email"
       filters={[{ name: "role", label: "Role", options: ROLES }]}
       columns={[

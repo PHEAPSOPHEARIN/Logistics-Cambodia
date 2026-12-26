@@ -5,9 +5,10 @@ import { Badge, controlClass, ErrorText, Modal } from "@/components/data/control
 import { toOptions } from "@/components/data/form-modal";
 import { ResourcePage } from "@/components/data/resource-page";
 import { Button } from "@/components/ui/button";
-import { api } from "@/lib/api-client";
 import { toApiError } from "@/lib/errors";
 import type { Application } from "@/lib/types";
+import { applicationResource, reviewApplication, type ReviewResult } from "@/requests/application";
+import { optionSources } from "@/requests/option";
 
 const SOURCES = toOptions(["facebook", "tiktok", "referral", "walk_in", "google", "other"]);
 
@@ -17,18 +18,18 @@ function Review({ application, refresh }: { application: Application; refresh: (
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   // Kept here because the list refreshes (and this row may leave it) only after closing.
-  const [done, setDone] = useState<{ status: string; temporaryPassword: string | null } | null>(null);
+  const [done, setDone] = useState<ReviewResult | null>(null);
 
   async function review(status: "approved" | "rejected") {
     if (status === "rejected" && !note.trim()) return setError("A note is required to reject");
     setBusy(true);
     setError("");
     try {
-      const { data } = await api.put(`admin/shop-applications/${application.uuid}/review`, {
+      const result = await reviewApplication(application.uuid, {
         status,
         ...(note.trim() ? { note: note.trim() } : {}),
       });
-      setDone(data);
+      setDone(result);
     } catch (cause) {
       const { message, fields } = toApiError(cause);
       setError(fields.note ?? message);
@@ -113,11 +114,11 @@ export function Applications() {
   return (
     <ResourcePage<Application>
       title="Shop applications"
-      path="admin/shop-applications"
+      resource={applicationResource}
       searchLabel="Search business, name, phone"
       filters={[
         { name: "status", label: "Status", options: toOptions(["pending", "approved", "rejected"]), initial: "pending" },
-        { name: "provinceUuid", label: "Province", optionsFrom: "provinces" },
+        { name: "provinceUuid", label: "Province", optionsFrom: optionSources.provinces },
         { name: "referralSource", label: "Source", options: SOURCES },
       ]}
       columns={[
@@ -134,7 +135,7 @@ export function Applications() {
         { name: "phone", label: "Phone", required: true },
         { name: "email", label: "Email" },
         { name: "registrationNumber", label: "Registration number" },
-        { name: "provinceUuid", label: "Province", type: "select", optionsFrom: "provinces" },
+        { name: "provinceUuid", label: "Province", type: "select", optionsFrom: optionSources.provinces },
         { name: "address", label: "Address", type: "textarea" },
         { name: "referralSource", label: "How they heard of us", type: "select", options: SOURCES },
       ]}
