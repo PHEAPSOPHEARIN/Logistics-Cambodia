@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../services/session.dart';
-import '../widgets/form_page.dart';
+import '../../core/utils/validators.dart';
+import '../../widgets/form_page.dart';
+import 'register_controller.dart';
 
-class RegisterScreen extends StatefulWidget {
-  const RegisterScreen({super.key, required this.session});
-
-  final Session session;
+class RegisterPage extends ConsumerStatefulWidget {
+  const RegisterPage({super.key});
 
   @override
-  State<RegisterScreen> createState() => _RegisterScreenState();
+  ConsumerState<RegisterPage> createState() => _RegisterPageState();
 }
 
-class _RegisterScreenState extends State<RegisterScreen> {
+class _RegisterPageState extends ConsumerState<RegisterPage> {
   final _name = TextEditingController();
   final _phone = TextEditingController();
   final _email = TextEditingController();
@@ -31,12 +31,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return FormPage(
       title: 'Create account',
       submitLabel: 'Register',
-      onSubmit: () => widget.session.register(
-        name: _name.text.trim(),
-        phone: _phone.text.trim(),
-        email: _email.text.trim(),
-        password: _password.text,
-      ),
+      state: ref.watch(registerControllerProvider),
+      onSubmit: () => ref
+          .read(registerControllerProvider.notifier)
+          .register(
+            name: _name.text.trim(),
+            phone: _phone.text.trim(),
+            email: _email.text.trim(),
+            password: _password.text,
+          ),
       fields: (errors) => [
         TextFormField(
           controller: _name,
@@ -67,8 +70,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         TextFormField(
           controller: _password,
           obscureText: true,
-          validator: (value) =>
-              (value ?? '').length < 8 ? 'At least 8 characters' : null,
+          validator: passwordField,
           decoration: InputDecoration(
             labelText: 'Password',
             errorText: errors['password'],

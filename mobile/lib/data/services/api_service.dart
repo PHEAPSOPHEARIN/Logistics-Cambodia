@@ -3,21 +3,11 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-class ApiException implements Exception {
-  const ApiException(this.status, this.message, [this.fieldErrors = const {}]);
+import '../../core/error/api_exception.dart';
 
-  /// 0 when the server could not be reached.
-  final int status;
-  final String message;
-  final Map<String, String> fieldErrors;
-
-  @override
-  String toString() => message;
-}
-
-class ApiClient {
-  ApiClient(this.baseUrl, {http.Client? client})
-      : _http = client ?? http.Client();
+class ApiService {
+  ApiService(this.baseUrl, {http.Client? client})
+    : _http = client ?? http.Client();
 
   final String baseUrl;
   final http.Client _http;
@@ -49,7 +39,9 @@ class ApiClient {
       ).timeout(const Duration(seconds: 15));
     } on Exception {
       throw const ApiException(
-          0, 'Cannot reach the server. Check your connection.');
+        0,
+        'Cannot reach the server. Check your connection.',
+      );
     }
 
     dynamic data;
@@ -67,7 +59,9 @@ class ApiClient {
   ApiException _error(int status, dynamic data) {
     if (status == 429) {
       return const ApiException(
-          429, 'Too many attempts. Wait a minute and try again.');
+        429,
+        'Too many attempts. Wait a minute and try again.',
+      );
     }
     var message = 'Something went wrong ($status)';
     final fields = <String, String>{};
@@ -79,8 +73,7 @@ class ApiClient {
       if (errors is Map) {
         for (final entry in errors.entries) {
           final value = entry.value;
-          fields['${entry.key}'] =
-              value is List ? value.join('\n') : '$value';
+          fields['${entry.key}'] = value is List ? value.join('\n') : '$value';
         }
       }
     }

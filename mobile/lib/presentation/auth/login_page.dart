@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../services/session.dart';
-import '../widgets/form_page.dart';
-import 'register_screen.dart';
+import '../../core/utils/validators.dart';
+import '../../widgets/form_page.dart';
+import 'login_controller.dart';
+import 'register_page.dart';
 
-class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, required this.session});
-
-  final Session session;
+class LoginPage extends ConsumerStatefulWidget {
+  const LoginPage({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  ConsumerState<LoginPage> createState() => _LoginPageState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginPageState extends ConsumerState<LoginPage> {
   final _identifier = TextEditingController();
   final _password = TextEditingController();
 
@@ -29,8 +29,10 @@ class _LoginScreenState extends State<LoginScreen> {
     return FormPage(
       title: 'Logistics',
       submitLabel: 'Sign in',
-      onSubmit: () =>
-          widget.session.login(_identifier.text.trim(), _password.text),
+      state: ref.watch(loginControllerProvider),
+      onSubmit: () => ref
+          .read(loginControllerProvider.notifier)
+          .login(_identifier.text.trim(), _password.text),
       fields: (errors) => [
         TextFormField(
           controller: _identifier,
@@ -54,9 +56,7 @@ class _LoginScreenState extends State<LoginScreen> {
       footer: TextButton(
         onPressed: () => Navigator.push(
           context,
-          MaterialPageRoute<void>(
-            builder: (_) => RegisterScreen(session: widget.session),
-          ),
+          MaterialPageRoute<void>(builder: (_) => const RegisterPage()),
         ),
         child: const Text('Create an account'),
       ),

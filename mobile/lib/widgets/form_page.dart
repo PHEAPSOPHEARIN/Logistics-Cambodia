@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../services/api_client.dart';
+import '../core/constants/app_colors.dart';
+import '../core/error/api_exception.dart';
+import 'primary_button.dart';
 
-String? requiredField(String? value) =>
-    (value == null || value.trim().isEmpty) ? 'Required' : null;
-
-/// A scrolling form with a submit button that shows progress and API errors.
+/// A scrolling form that shows the progress and errors of its controller.
 class FormPage extends StatefulWidget {
   const FormPage({
     super.key,
     required this.title,
     required this.submitLabel,
+    required this.state,
     required this.onSubmit,
     required this.fields,
     this.footer,
@@ -18,7 +19,10 @@ class FormPage extends StatefulWidget {
 
   final String title;
   final String submitLabel;
-  final Future<void> Function() onSubmit;
+  final AsyncValue<void> state;
+
+  /// Called once the inputs are valid.
+  final VoidCallback onSubmit;
 
   /// Builds the inputs, given the server's errors by field name.
   final List<Widget> Function(Map<String, String> errors) fields;
@@ -30,32 +34,19 @@ class FormPage extends StatefulWidget {
 
 class _FormPageState extends State<FormPage> {
   final _form = GlobalKey<FormState>();
-  Map<String, String> _errors = const {};
-  String? _message;
-  bool _busy = false;
 
-  Future<void> _submit() async {
-    if (_busy || !_form.currentState!.validate()) return;
-    setState(() {
-      _busy = true;
-      _message = null;
-      _errors = const {};
-    });
-    try {
-      await widget.onSubmit();
-    } on ApiException catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _errors = error.fieldErrors;
-        _message = error.message;
-      });
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+  void _submit() {
+    if (widget.state.isLoading || !_form.currentState!.validate()) return;
+    widget.onSubmit();
   }
 
   @override
   Widget build(BuildContext context) {
+    final error = widget.state.isLoading ? null : widget.state.error;
+    final fieldErrors = error is ApiException
+        ? error.fieldErrors
+        : const <String, String>{};
+
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
       body: SafeArea(
@@ -66,26 +57,21 @@ class _FormPageState extends State<FormPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final field in widget.fields(_errors)) ...[
+                for (final field in widget.fields(fieldErrors)) ...[
                   field,
                   const SizedBox(height: 12),
                 ],
-                if (_message != null) ...[
+                if (error != null) ...[
                   Text(
-                    _message!,
-                    style:
-                        TextStyle(color: Theme.of(context).colorScheme.error),
+                    '$error',
+                    style: const TextStyle(color: AppColors.danger),
                   ),
                   const SizedBox(height: 12),
                 ],
-                FilledButton(
-                  onPressed: _busy ? null : _submit,
-                  child: _busy
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(widget.submitLabel),
+                PrimaryButton(
+                  onPressed: _submit,
+                  isLoading: widget.state.isLoading,
+                  child: Text(widget.submitLabel),
                 ),
                 if (widget.footer != null) widget.footer!,
               ],

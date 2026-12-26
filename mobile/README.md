@@ -4,6 +4,21 @@ Customer app for the Node.js API: register, sign in, apply to open a shop, check
 
 Needs Flutter 3.35+.
 
+## Code structure
+
+Company Flutter style: clean architecture with Riverpod. A call goes one way:
+
+`page → controller → use case → repository (interface) → repository impl → service → ApiService`
+
+| Folder in `lib/` | Holds |
+| --- | --- |
+| `core/` | constants, errors, validators |
+| `data/` | models (JSON), services (HTTP, storage), repository implementations |
+| `domain/` | entities, repository interfaces, use cases (no Flutter imports) |
+| `presentation/<feature>/` | `*_page.dart` and `*_controller.dart` |
+| `widgets/` | shared widgets |
+| `providers.dart` | wires services, repositories and use cases |
+
 ## First run
 
 ```bash

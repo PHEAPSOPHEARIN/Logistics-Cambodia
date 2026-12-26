@@ -1,21 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../services/session.dart';
-import 'applications_screen.dart';
-import 'apply_shop_screen.dart';
+import '../../domain/entities/user_entity.dart';
+import '../auth/auth_controller.dart';
+import '../shop/applications_page.dart';
+import '../shop/apply_shop_page.dart';
 
-class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.session});
+class HomePage extends ConsumerWidget {
+  const HomePage({super.key, required this.user});
 
-  final Session session;
+  final UserEntity user;
 
   void _open(BuildContext context, Widget screen) {
     Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
   }
 
   @override
-  Widget build(BuildContext context) {
-    final user = session.user!;
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Logistics'),
@@ -23,7 +24,7 @@ class HomeScreen extends StatelessWidget {
           IconButton(
             tooltip: 'Sign out',
             icon: const Icon(Icons.logout),
-            onPressed: session.logout,
+            onPressed: ref.read(authControllerProvider.notifier).logout,
           ),
         ],
       ),
@@ -44,7 +45,7 @@ class HomeScreen extends StatelessWidget {
               leading: const Icon(Icons.storefront),
               title: const Text('Apply to open a shop'),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => _open(context, ApplyShopScreen(session: session)),
+              onTap: () => _open(context, const ApplyShopPage()),
             ),
           ),
           Card(
@@ -52,7 +53,7 @@ class HomeScreen extends StatelessWidget {
               leading: const Icon(Icons.fact_check),
               title: const Text('My applications'),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => _open(context, ApplicationsScreen(session: session)),
+              onTap: () => _open(context, const ApplicationsPage()),
             ),
           ),
         ],
